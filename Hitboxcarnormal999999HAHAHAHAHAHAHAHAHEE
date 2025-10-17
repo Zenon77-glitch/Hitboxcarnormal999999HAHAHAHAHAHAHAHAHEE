@@ -1,0 +1,61 @@
+_G.HeadSize = 8
+_G.Disabled = true
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- เช็กว่าเป็นเพื่อนเราหรือไม่
+local function isFriend(player)
+    local success, result = pcall(function()
+        return LocalPlayer:IsFriendsWith(player.UserId)
+    end)
+    return success and result
+end
+
+-- ฟังก์ชันหลัก: ปรับหัวของผู้เล่นให้เห็นชัด (เฉพาะศัตรู)
+local function applyHeadEffect(plr)
+    if plr ~= LocalPlayer and not isFriend(plr) then
+        pcall(function()
+            if plr.Character and plr.Character:FindFirstChild("Head") then
+                local head = plr.Character.Head
+                head.Size = Vector3.new(_G.HeadSize, _G.HeadSize, _G.HeadSize)
+                head.CanCollide = false
+                head.Transparency = 0
+                head.Material = Enum.Material.Neon
+                head.Color = Color3.fromRGB(255, 0, 0) -- สีแดงสด (ศัตรู)
+                head.Massless = true
+
+                -- ป้องกันขนาดหัวรีเซ็ต
+                head:GetPropertyChangedSignal("Size"):Connect(function()
+                    head.Size = Vector3.new(_G.HeadSize, _G.HeadSize, _G.HeadSize)
+                end)
+            end
+        end)
+    end
+end
+
+-- อัปเดตทุกเฟรม
+RunService.RenderStepped:Connect(function()
+    if _G.Disabled then
+        for _, plr in pairs(Players:GetPlayers()) do
+            applyHeadEffect(plr)
+        end
+    end
+end)
+
+-- เมื่อผู้เล่นใหม่เข้ามา
+Players.PlayerAdded:Connect(function(plr)
+    plr.CharacterAdded:Connect(function()
+        wait(1)
+        applyHeadEffect(plr)
+    end)
+end)
+
+-- สำหรับผู้เล่นที่รีเซ็ตตัว
+for _, plr in pairs(Players:GetPlayers()) do
+    plr.CharacterAdded:Connect(function()
+        wait(1)
+        applyHeadEffect(plr)
+    end)
+end
